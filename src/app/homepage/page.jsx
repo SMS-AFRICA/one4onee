@@ -10,6 +10,8 @@ const PAYBILL_NO = "4326547";
 const PAYBILL_NAME = "One4One Wellness";
 const SUPPORT_NUMBER = "+254722943271";
 const SUPPORT_WHATSAPP = "254722943271"; // digits only, for the wa.me link
+// TEMPORARY: set to true to close registration. Later this becomes automatic (closes the day before the event).
+const REGISTRATION_CLOSED = true;
 
 // ── Registration deep-link helper ─────────────────────────────────────────────
 // Registration link format:  https://one4one.co/?register=<EVENT_ID>
@@ -1025,7 +1027,7 @@ function EventDetailsModal({ event, onClose, onRegister, onImageClick }) {
 
             {/* Status */}
             <span style={{ display: "inline-block", marginBottom: "1.1rem", padding: "0.25rem 0.8rem", borderRadius: 3, background: upcoming ? "linear-gradient(135deg,#C9A84C,#b8962e)" : "rgba(34,197,94,0.12)", color: upcoming ? "#0d0d1a" : "#4ade80", border: upcoming ? "none" : "1px solid rgba(34,197,94,0.25)", fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.66rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-              {upcoming ? "Registration Open" : "Completed"}
+                            {upcoming ? (REGISTRATION_CLOSED ? "Registration Closed" : "Registration Open") : "Completed"}
             </span>
 
             {/* About */}
@@ -1383,8 +1385,9 @@ function HeroSlideshow({ onImageClick, onRegisterClick, onLearnMoreClick }) {
   const multipleSlides = slides.length > 1;
 
   // ── "Registration Open" tag → real hyperlink to the registration form ──
-  const registerHref = slide.eventId ? `/?register=${slide.eventId}` : REGISTER_URL;
+    const registerHref = REGISTRATION_CLOSED ? "#" : slide.eventId ? `/?register=${slide.eventId}` : REGISTER_URL;
   const handleTagClick = (e) => {
+        if (REGISTRATION_CLOSED) { e.preventDefault(); return; }
     if (!slide.eventId) return; // fallback slide: follow the external link normally
     if (e.metaKey || e.ctrlKey || e.shiftKey) return; // let "open in new tab" work
     e.preventDefault();
@@ -1473,7 +1476,7 @@ function HeroSlideshow({ onImageClick, onRegisterClick, onLearnMoreClick }) {
               className="reg-tag"
               style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.28rem 0.8rem", borderRadius: 2, background: slide.tagColor, color: "#0d0d1a", fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.68rem", letterSpacing: "0.1em", textTransform: "uppercase", textDecoration: "none", whiteSpace: "nowrap", cursor: "pointer", boxShadow: "0 4px 16px rgba(0,0,0,0.35)", transition: "all 0.2s" }}
             >
-              {slide.tag} <ArrowRightIcon />
+                            {REGISTRATION_CLOSED ? "Registration Closed" : <>{slide.tag} <ArrowRightIcon /></>}
             </a>
           ) : (
             <span style={{ padding: "0.2rem 0.75rem", borderRadius: 2, background: slide.tagColor, color: "#0d0d1a", fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.68rem", letterSpacing: "0.1em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{slide.tag}</span>
@@ -1498,12 +1501,13 @@ function HeroSlideshow({ onImageClick, onRegisterClick, onLearnMoreClick }) {
         {/* CTAs */}
         <div key={`cta-${current}`} className="hero-cta" style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "3.5rem", animation: loaded ? "fadeUp 0.8s 0.45s both cubic-bezier(0.16,1,0.3,1)" : "none" }}>
           {slide.type === "upcoming" && slide.eventId ? (
-            <button
+                        <button
               type="button"
-              onClick={() =>    onRegisterClick(slide.eventId, slide.title.replace(/\n/g, " "), getPrices(slide.event))}
-              className="btn-primary"
-              style={{ display: "flex", alignItems: "center", gap: "0.6rem", background: "linear-gradient(135deg,#C9A84C,#b8962e)", color: "#0d0d1a", padding: "0.85rem 2rem", borderRadius: 4, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.82rem", border: "none", cursor: "pointer", letterSpacing: "0.08em", textTransform: "uppercase", transition: "all 0.3s", boxShadow: "0 8px 32px rgba(201,168,76,0.4)" }}>
-              {slide.cta.text} <ArrowRight />
+              disabled={REGISTRATION_CLOSED}
+              onClick={() => onRegisterClick(slide.eventId, slide.title.replace(/\n/g, " "), getPrices(slide.event))}
+              className={REGISTRATION_CLOSED ? "" : "btn-primary"}
+              style={{ display: "flex", alignItems: "center", gap: "0.6rem", background: REGISTRATION_CLOSED ? "rgba(255,255,255,0.12)" : "linear-gradient(135deg,#C9A84C,#b8962e)", color: REGISTRATION_CLOSED ? "rgba(255,255,255,0.55)" : "#0d0d1a", padding: "0.85rem 2rem", borderRadius: 4, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.82rem", border: REGISTRATION_CLOSED ? "1px solid rgba(255,255,255,0.2)" : "none", cursor: REGISTRATION_CLOSED ? "not-allowed" : "pointer", letterSpacing: "0.08em", textTransform: "uppercase", transition: "all 0.3s", boxShadow: REGISTRATION_CLOSED ? "none" : "0 8px 32px rgba(201,168,76,0.4)" }}>
+              {REGISTRATION_CLOSED ? "Registration Closed" : <>{slide.cta.text} <ArrowRight /></>}
             </button>
           ) : (
             <a
@@ -1724,7 +1728,7 @@ function UpcomingCard({ event, index, visible, onImageClick, onRegisterClick }) 
         ? `${event.participants_count} Registered`
         : null;
 
-  const priceLabel = formatPrice(event.price);
+    const priceLabel = formatPriceBoth(event);
 
   const meta = [
     event.event_date && { icon: <CalIcon />, text: formatEventDate(event.event_date) },
@@ -1773,7 +1777,7 @@ function UpcomingCard({ event, index, visible, onImageClick, onRegisterClick }) 
 
         {/* Status badge */}
         <div style={{ position: "absolute", top: 14, left: 14, background: "linear-gradient(135deg,#C9A84C,#b8962e)", color: "#0d0d1a", padding: "0.28rem 0.85rem", borderRadius: 3, fontSize: "0.68rem", fontWeight: 700, fontFamily: "'Syne', sans-serif", letterSpacing: "0.1em", textTransform: "uppercase" }}>
-          Registration Open
+                    {REGISTRATION_CLOSED ? "Registration Closed" : "Registration Open"}
         </div>
 
         {/* Date chip */}
@@ -1805,14 +1809,14 @@ function UpcomingCard({ event, index, visible, onImageClick, onRegisterClick }) 
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() =>    onRegisterClick(event.id, event.title, getPrices(event))}
-          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", width: "100%", padding: "0.85rem", background: "linear-gradient(135deg,#C9A84C,#b8962e)", color: "#0d0d1a", border: "none", borderRadius: 6, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.8rem", cursor: "pointer", letterSpacing: "0.08em", textTransform: "uppercase", boxShadow: "0 4px 20px rgba(201,168,76,0.3)", transition: "all 0.3s" }}
-          onMouseEnter={e => { e.currentTarget.style.boxShadow = "0 8px 32px rgba(201,168,76,0.45)"; e.currentTarget.style.transform = "translateY(-1px)"; }}
-          onMouseLeave={e => { e.currentTarget.style.boxShadow = "0 4px 20px rgba(201,168,76,0.3)"; e.currentTarget.style.transform = "none"; }}>
-          Register Now <ArrowRightIcon />
-        </button>
+                            <button
+              type="button"
+              disabled={REGISTRATION_CLOSED}
+              onClick={() => onRegister(event.id, event.title, getPrices(event))}
+              className={REGISTRATION_CLOSED ? "" : "btn-primary"}
+              style={{ flex: "2 1 180px", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", padding: "0.9rem", background: REGISTRATION_CLOSED ? "rgba(255,255,255,0.08)" : "linear-gradient(135deg,#C9A84C,#b8962e)", color: REGISTRATION_CLOSED ? "rgba(255,255,255,0.45)" : "#0d0d1a", border: "none", borderRadius: 8, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.82rem", cursor: REGISTRATION_CLOSED ? "not-allowed" : "pointer", letterSpacing: "0.08em", textTransform: "uppercase", boxShadow: REGISTRATION_CLOSED ? "none" : "0 4px 24px rgba(201,168,76,0.35)", transition: "all 0.3s" }}>
+              {REGISTRATION_CLOSED ? "Registration Closed" : <>Register Now <ArrowRightIcon /></>}
+            </button>
       </div>
     </div>
   );
@@ -2785,7 +2789,8 @@ export default function HomePage() {
   const [regModal, setRegModal] = useState(null); // { eventId, eventTitle }
 
   // Open the registration form (also puts a shareable ?register=<id> link in the address bar)
-  const openRegisterModal = (eventId, eventTitle, eventPrice) => {
+    const openRegisterModal = (eventId, eventTitle, eventPrice) => {
+    if (REGISTRATION_CLOSED) return;
     setDetailsModal(null);
     setRegModal({ eventId, eventTitle, eventPrice });
     setRegisterUrl(eventId);
@@ -2798,8 +2803,9 @@ export default function HomePage() {
 
   // Deep link: visiting  /?register=<EVENT_ID>  opens that event's registration form
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("register");
+        const id = new URLSearchParams(window.location.search).get("register");
     if (!id) return;
+    if (REGISTRATION_CLOSED) return;
     let cancelled = false;
     (async () => {
       let title = "";
