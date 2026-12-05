@@ -1294,7 +1294,7 @@ function buildPastSlides(events, now) {
     .sort((a, b) => new Date(b.event_date) - new Date(a.event_date)) // most recent first
     .map(ev => ({
       type: "past",
-      label: "THROWBACK",
+            label: "LATEST EVENT",
       title: heroTitleCase(ev.title),
       subtitle: heroSubtitle(ev),
       date: heroFormatDate(ev.event_date),
@@ -1303,7 +1303,7 @@ function buildPastSlides(events, now) {
       img: ev.cover_image || "",
       eventId: ev.id,
       event: ev,
-      cta: { text: "View Gallery", href: "#gallery", external: false },
+            cta: { text: "View Results", href: ev.results_url || "", external: true },
       accentColor: "#C9A84C",
       overlayColor: "linear-gradient(135deg, rgba(13,13,26,0.78) 0%, rgba(13,13,26,0.35) 60%, rgba(201,168,76,0.08) 100%)",
     }));
@@ -1317,7 +1317,7 @@ function buildSlides(events) {
   if (upcoming.length > 0) return upcoming;
 
   const past = buildPastSlides(events, now);
-  if (past.length > 0) return past;
+    if (past.length > 0) return past.slice(0, 1); // only the most recent completed event
 
   return null; // null → use FALLBACK_SLIDES
 }
@@ -1509,7 +1509,7 @@ function HeroSlideshow({ onImageClick, onRegisterClick, onLearnMoreClick }) {
               style={{ display: "flex", alignItems: "center", gap: "0.6rem", background: REGISTRATION_CLOSED ? "rgba(255,255,255,0.12)" : "linear-gradient(135deg,#C9A84C,#b8962e)", color: REGISTRATION_CLOSED ? "rgba(255,255,255,0.55)" : "#0d0d1a", padding: "0.85rem 2rem", borderRadius: 4, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.82rem", border: REGISTRATION_CLOSED ? "1px solid rgba(255,255,255,0.2)" : "none", cursor: REGISTRATION_CLOSED ? "not-allowed" : "pointer", letterSpacing: "0.08em", textTransform: "uppercase", transition: "all 0.3s", boxShadow: REGISTRATION_CLOSED ? "none" : "0 8px 32px rgba(201,168,76,0.4)" }}>
               {REGISTRATION_CLOSED ? "Registration Closed" : <>{slide.cta.text} <ArrowRight /></>}
             </button>
-          ) : (
+                    ) : slide.cta.href ? (
             <a
               href={slide.cta.href}
               target={slide.cta.external ? "_blank" : undefined}
@@ -1518,7 +1518,7 @@ function HeroSlideshow({ onImageClick, onRegisterClick, onLearnMoreClick }) {
               style={{ display: "flex", alignItems: "center", gap: "0.6rem", background: "linear-gradient(135deg,#C9A84C,#b8962e)", color: "#0d0d1a", padding: "0.85rem 2rem", borderRadius: 4, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.82rem", textDecoration: "none", letterSpacing: "0.08em", textTransform: "uppercase", transition: "all 0.3s", boxShadow: "0 8px 32px rgba(201,168,76,0.4)" }}>
               {slide.cta.text} <ArrowRight />
             </a>
-          )}
+          ) : null}
           <a href="#about" onClick={handleLearnMore} className="btn-secondary" style={{ display: "flex", alignItems: "center", gap: "0.6rem", background: "rgba(8,8,18,0.55)", color: "#fff", padding: "0.85rem 2rem", borderRadius: 4, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.82rem", textDecoration: "none", letterSpacing: "0.08em", textTransform: "uppercase", border: "1px solid rgba(255,255,255,0.4)", transition: "all 0.3s", backdropFilter: "blur(8px)", cursor: "pointer" }}>
             Learn More
           </a>
@@ -1812,7 +1812,7 @@ function UpcomingCard({ event, index, visible, onImageClick, onRegisterClick }) 
                             <button
               type="button"
               disabled={REGISTRATION_CLOSED}
-              onClick={() => onRegister(event.id, event.title, getPrices(event))}
+                            onClick={() => onRegisterClick(event.id, event.title, getPrices(event))}
               className={REGISTRATION_CLOSED ? "" : "btn-primary"}
               style={{ flex: "2 1 180px", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", padding: "0.9rem", background: REGISTRATION_CLOSED ? "rgba(255,255,255,0.08)" : "linear-gradient(135deg,#C9A84C,#b8962e)", color: REGISTRATION_CLOSED ? "rgba(255,255,255,0.45)" : "#0d0d1a", border: "none", borderRadius: 8, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.82rem", cursor: REGISTRATION_CLOSED ? "not-allowed" : "pointer", letterSpacing: "0.08em", textTransform: "uppercase", boxShadow: REGISTRATION_CLOSED ? "none" : "0 4px 24px rgba(201,168,76,0.35)", transition: "all 0.3s" }}>
               {REGISTRATION_CLOSED ? "Registration Closed" : <>Register Now <ArrowRightIcon /></>}
