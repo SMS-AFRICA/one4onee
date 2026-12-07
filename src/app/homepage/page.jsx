@@ -2781,12 +2781,44 @@ function Footer() {
   );
 }
 
+// ── Share-link notice (shown while redirecting, or if the link isn't available) ──
+function ShareLinkNotice({ info, onClose }) {
+  const isResults = info.kind === "results";
+  const what = isResults ? "results" : "media album";
+  const fallbackHref = isResults ? "/results" : "/gallery";
+
+  const message =
+    info.state === "loading" ? `Taking you to the ${what}…` :
+    info.state === "missing" ? `The ${what}${info.title ? ` for ${info.title}` : ""} isn't available yet. Please check back soon.` :
+    "We couldn't load this link right now. Please try again in a moment.";
+
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(5,5,15,0.96)", backdropFilter: "blur(20px)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1.5rem", animation: "fadeIn 0.2s ease" }}>
+      <div style={{ width: "min(440px, 100%)", textAlign: "center", padding: "2.25rem 1.75rem", borderRadius: 20, background: "#0d0d1a", border: "1px solid rgba(201,168,76,0.25)", boxShadow: "0 32px 80px rgba(0,0,0,0.6)" }}>
+        <div style={{ fontSize: "2.4rem", marginBottom: "1rem" }}>{info.state === "loading" ? (isResults ? "🏆" : "📸") : "ℹ️"}</div>
+        <p style={{ fontFamily: "'DM Sans', sans-serif", color: "rgba(255,255,255,0.8)", fontSize: "1rem", lineHeight: 1.7, marginBottom: info.state === "loading" ? 0 : "1.75rem" }}>{message}</p>
+        {info.state !== "loading" && (
+          <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+            <a href={fallbackHref} style={{ padding: "0.8rem 1.4rem", background: "linear-gradient(135deg,#C9A84C,#b8962e)", color: "#0d0d1a", borderRadius: 6, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.76rem", textDecoration: "none", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+              {isResults ? "Go to Results page" : "Go to Gallery"}
+            </a>
+            <button type="button" onClick={onClose} style={{ padding: "0.8rem 1.4rem", background: "transparent", color: "rgba(255,255,255,0.8)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 6, fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: "0.76rem", cursor: "pointer", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+              Back to Home
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 export default function HomePage() {
   const [imageModal, setImageModal] = useState(null);
   const [certModal, setCertModal] = useState(null);
   const [detailsModal, setDetailsModal] = useState(null); // event object for the "Learn More" modal
   const [regModal, setRegModal] = useState(null); // { eventId, eventTitle }
+    const [shareLink, setShareLink] = useState(null); // null | { kind, state: "loading" | "missing" | "error", title? }
 
   // Open the registration form (also puts a shareable ?register=<id> link in the address bar)
     const openRegisterModal = (eventId, eventTitle, eventPrice) => {
@@ -2823,6 +2855,35 @@ export default function HomePage() {
     return () => { cancelled = true; };
   }, []);
 
+  
+    // Share links: /?results=<EVENT_ID> and /?media=<EVENT_ID> send visitors straight to that event's
+  // results page or Google Drive album (taken from the event's "Results URL" / "Google Drive Album Link").
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const resultsId = params.get("results");
+    const mediaId = params.get("media");
+    const kind = resultsId ? "results" : mediaId ? "media" : null;
+    if (!kind) return;
+    const id = resultsId || mediaId;
+    let cancelled = false;
+    setShareLink({ kind, state: "loading" });
+    (async () => {
+      try {
+        const events = await fetchEvents();
+        const ev = events.find(e => String(e.id) === id);
+        const url = ev ? String((kind === "results" ? ev.results_url : ev.drive_link) || "").trim() : "";
+        if (cancelled) return;
+        if (/^https?:\/\//i.test(url)) {
+          window.location.replace(url);
+        } else {
+          setShareLink({ kind, state: "missing", title: ev?.title || "" });
+        }
+      } catch {
+        if (!cancelled) setShareLink({ kind, state: "error" });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
   return (
     <>
       <style>{GLOBAL_CSS}</style>
@@ -2841,6 +2902,7 @@ export default function HomePage() {
       <Results />
       <Contact />
       <Footer />
+            {shareLink && <ShareLinkNotice info={shareLink} onClose={() => { setShareLink(null); window.history.replaceState(null, "", window.location.pathname); }} />}
       {detailsModal && <EventDetailsModal event={detailsModal} onClose={() => setDetailsModal(null)} onRegister={openRegisterModal} onImageClick={(src, alt) => setImageModal({ src, alt })} />}
       {imageModal && <ImageModal src={imageModal.src} alt={imageModal.alt} onClose={() => setImageModal(null)} />}
       {certModal && <CertificateModal cert={certModal} onClose={() => setCertModal(null)} />}
